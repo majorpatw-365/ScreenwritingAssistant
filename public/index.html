@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Screenwriting Assistant</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <h1>Ask the Screenwriting Assistant</h1>
+  <form id="promptForm">
+    <label for="promptType">Prompt Type:</label>
+    <select id="promptType">
+    <option value="custom">Custom Prompt</option>
+    <option value="logline">Movie Logline</option>
+    <option value="characterFlaws">Character Flaws</option>
+    <option value="twist">Plot Twist</option>
+    <option value="gemma">Gemma Project</option>
+    </select>
+
+    <input type="text" id="promptInput" placeholder="Type your prompt here" required />
+    <button type="submit">Submit</button>
+  </form>
+  <div id="responseOutput" style="margin-top:20px;"></div>
+  <h2>History</h2>
+  <div id="historyLog" style="margin-top: 20px;"></div>
+
+  <script>
+    const form = document.getElementById("promptForm");
+    const input = document.getElementById("promptInput");
+    const output = document.getElementById("responseOutput");
+    const promptType = document.getElementById("promptType");
+
+    promptType.addEventListener("change", () => {
+    switch (promptType.value) {
+        case "logline":
+        input.value = "Give me a one-sentence movie pitch for a time travel thriller.";
+        break;
+        case "characterFlaws":
+        input.value = "List three character flaws that would challenge a reluctant hero.";
+        break;
+        case "twist":
+        input.value = "Suggest a dramatic plot twist for Act 2 of a thriller.";
+        break;
+        case "gemma":
+        input.value = "Write a character moment that reveals Gemma's internal conflict without dialogue.";
+        break;
+        default:
+        input.value = "";
+        break;
+    }
+    });
+
+    form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        output.textContent = "Thinking...";
+
+        try {
+            const res = await fetch("http://localhost:3000/api/ask", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ prompt: input.value }),
+            });
+
+            const data = await res.json();
+
+            if (res.ok) {
+            output.textContent = data.reply || "No reply.";
+
+            // ✅ Append to history log
+            const history = document.getElementById("historyLog");
+            const newEntry = document.createElement("div");
+            newEntry.style.borderTop = "1px solid #ccc";
+            newEntry.style.marginTop = "20px";
+            newEntry.style.paddingTop = "10px";
+            newEntry.innerHTML = `
+            <strong>Prompt:</strong> ${input.value}
+            ${promptType.value === "gemma" ? "<span style='color: #a83279;'>(Gemma Project)</span>" : ""}
+            <br>
+            <strong>Response:</strong> ${data.reply}
+            `;
+            history.prepend(newEntry);
+
+            } else {
+            output.textContent = `Error: ${data.error}`;
+            }
+        } catch (err) {
+            console.error("Request failed:", err);
+            output.textContent = "Network error or server not responding.";
+        }
+    });
+  </script>
+</body>
+</html>
